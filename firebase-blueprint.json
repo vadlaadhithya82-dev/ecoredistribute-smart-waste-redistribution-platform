@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information and role",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["donor", "ngo", "driver", "admin"] },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "points": { "type": "number" },
+        "badges": { "type": "array", "items": { "type": "string" } },
+        "language": { "type": "string", "enum": ["en", "local"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Donation record for food, clothes, or materials",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "donorId": { "type": "string" },
+        "type": { "type": "string", "enum": ["food", "clothes", "material"] },
+        "category": { "type": "string" },
+        "items": { "type": "string" },
+        "quantity": { "type": "string" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "assigned", "picked", "delivered", "rejected"] },
+        "priorityScore": { "type": "number" },
+        "priorityLevel": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "ngoId": { "type": "string" },
+        "driverId": { "type": "string" },
+        "imageURL": { "type": "string" },
+        "qrData": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "wasteSavedKg": { "type": "number" },
+        "co2Reduction": { "type": "number" },
+        "driverLocation": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "lastUpdated": { "type": "string", "format": "date-time" }
+          }
+        },
+        "eta": { "type": "string" },
+        "subscriptionId": { "type": "string" }
+      },
+      "required": ["donorId", "type", "status", "createdAt"]
+    },
+    "NGO": {
+      "title": "NGO",
+      "description": "NGO specific details",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "bankDetails": {
+          "type": "object",
+          "properties": {
+            "accountNumber": { "type": "string" },
+            "ifscCode": { "type": "string" }
+          }
+        },
+        "emergencyRequests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "priority": { "type": "string", "enum": ["High", "Critical"] },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "status": { "type": "string", "enum": ["active", "resolved"] }
+            }
+          }
+        }
+      },
+      "required": ["userId", "name"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Scheduled pickup subscription",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly"] },
+        "itemType": { "type": "string", "enum": ["food", "clothes", "material"] },
+        "nextPickup": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "paused"] }
+      },
+      "required": ["userId", "frequency", "itemType", "nextPickup"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/donations/{donationId}": {
+      "schema": "Donation",
+      "description": "Donation records"
+    },
+    "/ngos/{ngoId}": {
+      "schema": "NGO",
+      "description": "NGO details"
+    },
+    "/subscriptions/{subId}": {
+      "schema": "Subscription",
+      "description": "Pickup subscriptions"
+    }
+  }
+}
+

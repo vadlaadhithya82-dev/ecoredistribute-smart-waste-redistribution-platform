@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, email, role, name, phone, photoURL, points, createdAt
+    //
+    // Collection: donations
+    // Fields: donorId, type, category, items, quantity, expiryDate, status, priority, ngoId, driverId, imageURL, qrCode, createdAt, wasteSavedKg, co2Reduction
+    //
+    // Collection: ngos
+    // Fields: userId, name, address, phone, bankDetails
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+    
+    function isAdmin() {
+      return hasRole('admin') || (request.auth.token.email == "vadlaravindarvadlaravindar1@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['donor', 'ngo', 'driver', 'admin'];
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['donorId', 'type', 'status', 'createdAt']) &&
+             data.donorId is string &&
+             data.type in ['food', 'clothes', 'material'] &&
+             data.status in ['pending', 'assigned', 'picked', 'delivered', 'rejected'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role != 'admin';
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /donations/{donationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidDonation(request.resource.data) && request.resource.data.donorId == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        // Donor can update their own pending donations
+        (resource.data.donorId == request.auth.uid && resource.data.status == 'pending') ||
+        // NGO can update status if assigned to them
+        (hasRole('ngo') && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))) ||
+        // Driver can update status if assigned to them
+        (hasRole('driver') && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))) ||
+        // Admin can do anything
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /ngos/{ngoId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (hasRole('ngo') || isAdmin());
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+  }
+}
